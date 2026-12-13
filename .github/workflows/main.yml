@@ -29,7 +29,7 @@ jobs:
       - name: Зеркало Maven (обход 429)
         run: |
           mkdir -p ~/.gradle/init.d
-          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF2'
           def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
           beforeSettings { settings ->
             settings.pluginManagement.repositories {
@@ -44,28 +44,10 @@ jobs:
               maven { url mirror }
             }
           }
-          EOF
+          EOF2
 
-      - name: Создать Android-проект
-        run: |
-          mkdir android-app && cd android-app
-          npm init -y
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
-          mkdir www
-          cp -r ../Barang/renderer/* www/
-          npx cap init Barang app.barang.client --web-dir=www
-          npx cap add android
-          npx cap sync android
-
-      - name: Собрать APK (с повторами)
-        working-directory: android-app/android
-        run: |
-          for i in 1 2 3 4; do
-            ./gradlew assembleDebug --no-daemon && exit 0
-            echo "Попытка $i не удалась, жду 30 сек..."
-            sleep 30
-          done
-          exit 1
+      - name: Собрать APK (Capacitor + Xray + VpnService)
+        run: bash Barang/android/build.sh
 
       - uses: actions/upload-artifact@v4
         with:
@@ -77,3 +59,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          
