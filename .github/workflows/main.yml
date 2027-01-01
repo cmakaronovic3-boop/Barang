@@ -63,7 +63,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Распаковать Barang.zip
-        run: unzip -q Barang.zip
+        run: 7z x -y Barang.zip > /dev/null
 
       - uses: actions/setup-node@v4
         with:
@@ -73,7 +73,7 @@ jobs:
         run: |
           curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-windows-64.zip
           echo "911102b2e68f91e38c44a54081657c25c586a1f4119a809b68e24c2e382a369d *xray.zip" | sha256sum -c
-          unzip -q xray.zip xray.exe geoip.dat geosite.dat LICENSE -d Barang/core-win
+          7z x -y xray.zip xray.exe geoip.dat geosite.dat LICENSE -oBarang/core-win > /dev/null
 
       - name: Собрать установщик (NSIS, x64)
         run: |
