@@ -54,9 +54,55 @@ jobs:
           name: barang-apk
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Релиз
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Распаковать Barang.zip
+        run: unzip -q Barang.zip
+
+      - uses: actions/setup-node@v4
         with:
-          files: android-app/android/app/build/outputs/apk/debug/app-debug.apk
-          
+          node-version: 20
+
+      - name: Ядро Xray для Windows (та же версия, что в APK)
+        run: |
+          curl -fsSL -o xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.12.22/Xray-windows-64.zip
+          echo "911102b2e68f91e38c44a54081657c25c586a1f4119a809b68e24c2e382a369d *xray.zip" | sha256sum -c
+          unzip -q xray.zip xray.exe geoip.dat geosite.dat LICENSE -d Barang/core-win
+
+      - name: Собрать установщик (NSIS, x64)
+        run: |
+          cd Barang
+          npm install
+          npx electron-builder --win nsis --x64 --publish never
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: barang-windows-setup
+          path: Barang/dist/Barang-*-win-x64.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [build, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+
+      - name: Имя APK с версией
+        run: mv out/app-debug.apk "out/Barang-${GITHUB_REF_NAME#v}-android-arm64.apk"
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: Barang ${{ github.ref_name }}
+          files: out/*
+          fail_on_unmatched_files: true
